@@ -1,0 +1,100 @@
+package com.example.demo.service.impl;
+
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.toolkit.IdWorker;
+import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.example.demo.common.BaseContext;
+import com.example.demo.common.CustomException;
+import com.example.demo.dao.ShoppingCartDao;
+import com.example.demo.entity.ShoppingCart;
+import com.example.demo.service.ShoppingCartService;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+
+@Service
+public class ShoppingCartServiceImpl extends ServiceImpl<ShoppingCartDao, ShoppingCart> implements ShoppingCartService {
+
+    private Long currentUserId() {
+        Long id = BaseContext.getCurrentId();
+        if (id == null) {
+            throw new CustomException("NOTLOGIN");
+        }
+        return id;
+    }
+
+    private LambdaQueryWrapper<ShoppingCart> itemQuery(ShoppingCart item) {
+        LambdaQueryWrapper<ShoppingCart> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(ShoppingCart::getUserId, currentUserId());
+        if (item.getDishId() != null) {
+            wrapper.eq(ShoppingCart::getDishId, item.getDishId());
+        } else {
+            wrapper.isNull(ShoppingCart::getDishId);
+        }
+        if (item.getSetmealId() != null) {
+            wrapper.eq(ShoppingCart::getSetmealId, item.getSetmealId());
+        } else {
+            wrapper.isNull(ShoppingCart::getSetmealId);
+        }
+        if (item.getDishFlavor() != null && !item.getDishFlavor().isBlank()) {
+            wrapper.eq(ShoppingCart::getDishFlavor, item.getDishFlavor());
+        } else {
+            wrapper.isNull(ShoppingCart::getDishFlavor);
+        }
+        return wrapper;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public ShoppingCart add(ShoppingCart shoppingCart) {
+        shoppingCart.setUserId(currentUserId());
+        ShoppingCart exist = getOne(itemQuery(shoppingCart), false);
+        if (exist != null) {
+            exist.setNumber((exist.getNumber() == null ? 0 : exist.getNumber()) + 1);
+            updateById(exist);
+            return exist;
+        }
+        shoppingCart.setId(IdWorker.getId());
+        if (shoppingCart.getNumber() == null) {
+            shoppingCart.setNumber(1);
+        }
+        save(shoppingCart);
+        return shoppingCart;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public ShoppingCart sub(ShoppingCart shoppingCart) {
+        shoppingCart.setUserId(currentUserId());
+        ShoppingCart exist = getOne(itemQuery(shoppingCart), false);
+        if (exist == null) {
+            return null;
+        }
+        int number = (exist.getNumber() == null ? 0 : exist.getNumber()) - 1;
+        if (number <= 0) {
+            removeById(exist.getId());
+            exist.setNumber(0);
+            return exist;
+        }
+        exist.setNumber(number);
+        updateById(exist);
+        return exist;
+    }
+
+    @Override
+    public List<ShoppingCart> listCurrent() {
+        LambdaQueryWrapper<ShoppingCart> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(ShoppingCart::getUserId, currentUserId())
+                .orderByAsc(ShoppingCart::getCreateTime);
+        return list(wrapper);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void clean() {
+        LambdaQueryWrapper<ShoppingCart> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(ShoppingCart::getUserId, currentUserId());
+        remove(wrapper);
+    }
+}
