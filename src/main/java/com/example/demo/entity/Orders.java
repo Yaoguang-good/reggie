@@ -8,7 +8,6 @@ import lombok.Data;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
-
 @Data
 @TableName("orders")
 public class Orders {
@@ -21,7 +20,7 @@ public class Orders {
     private Long addressBookId;
     private LocalDateTime orderTime;
     private LocalDateTime checkoutTime;
-    /** 1 微信，2 支付宝 */
+
     private Integer payMethod;
     private BigDecimal amount;
     private String remark;

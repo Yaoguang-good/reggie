@@ -11,7 +11,6 @@ import lombok.Data;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
-/** 商品（菜品） */
 @Data
 @TableName("dish")
 public class Dish {
@@ -20,12 +19,12 @@ public class Dish {
     private Long id;
     private String name;
     private Long categoryId;
-    /** 价格以“分”为单位存储，前端展示与录入时除以 100 */
+
     private BigDecimal price;
     private String code;
     private String image;
     private String description;
-    /** 0 停售，1 起售 */
+
     private Integer status;
     private Integer sort;
 

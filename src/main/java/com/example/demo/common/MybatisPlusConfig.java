@@ -15,7 +15,6 @@ import java.time.LocalDateTime;
 @MapperScan("com.example.demo.dao")
 public class MybatisPlusConfig {
 
-    /** 分页插件 */
     @Bean
     public MybatisPlusInterceptor mybatisPlusInterceptor() {
         MybatisPlusInterceptor interceptor = new MybatisPlusInterceptor();
@@ -23,7 +22,6 @@ public class MybatisPlusConfig {
         return interceptor;
     }
 
-    /** 审计字段自动填充 */
     @Bean
     public MetaObjectHandler metaObjectHandler() {
         return new MetaObjectHandler() {

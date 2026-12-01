@@ -11,7 +11,6 @@ import lombok.Data;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
-/** 套餐与商品的关联关系 */
 @Data
 @TableName("setmeal_dish")
 public class SetmealDish {
@@ -20,9 +19,9 @@ public class SetmealDish {
     private Long id;
     private Long setmealId;
     private Long dishId;
-    /** 冗余字段：商品名称 */
+
     private String name;
-    /** 冗余字段：商品原价（分） */
+
     private BigDecimal price;
     private Integer copies;
     private Integer sort;

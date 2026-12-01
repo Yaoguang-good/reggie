@@ -10,7 +10,6 @@ import lombok.Data;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
-/** 购物车 */
 @Data
 @TableName("shopping_cart")
 public class ShoppingCart {
@@ -24,7 +23,7 @@ public class ShoppingCart {
     private Long setmealId;
     private String dishFlavor;
     private Integer number;
-    /** 单价（元），由前端按展示价格写入 */
+
     private BigDecimal amount;
 
     @TableField(fill = FieldFill.INSERT)

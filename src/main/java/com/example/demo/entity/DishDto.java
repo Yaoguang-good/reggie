@@ -5,7 +5,6 @@ import lombok.EqualsAndHashCode;
 
 import java.util.List;
 
-/** 菜品扩展对象：分页/详情接口返回，含规格列表与分类名称 */
 @Data
 @EqualsAndHashCode(callSuper = true)
 public class DishDto extends Dish {

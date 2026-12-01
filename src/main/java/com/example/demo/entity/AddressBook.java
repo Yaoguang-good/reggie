@@ -10,7 +10,6 @@ import lombok.Data;
 
 import java.time.LocalDateTime;
 
-/** 收货地址 */
 @Data
 @TableName("address_book")
 public class AddressBook {

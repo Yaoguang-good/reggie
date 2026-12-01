@@ -14,7 +14,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 
-/** 用户端展示图片统一从这里读取。 */
 @Slf4j
 @RestController
 @RequestMapping("/common")

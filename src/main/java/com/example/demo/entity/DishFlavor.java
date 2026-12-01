@@ -10,7 +10,6 @@ import lombok.Data;
 
 import java.time.LocalDateTime;
 
-/** 商品规格（口味） */
 @Data
 @TableName("dish_flavor")
 public class DishFlavor {
@@ -19,7 +18,7 @@ public class DishFlavor {
     private Long id;
     private Long dishId;
     private String name;
-    /** JSON 数组字符串，例如 ["微辣","中辣"] */
+
     private String value;
 
     @TableField(fill = FieldFill.INSERT)

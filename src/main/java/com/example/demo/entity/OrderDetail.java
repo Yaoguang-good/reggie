@@ -7,7 +7,6 @@ import lombok.Data;
 
 import java.math.BigDecimal;
 
-/** 订单明细 */
 @Data
 @TableName("order_detail")
 public class OrderDetail {

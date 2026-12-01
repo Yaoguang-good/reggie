@@ -9,7 +9,6 @@ import lombok.Data;
 
 import java.time.LocalDateTime;
 
-/** 菜品/套餐分类：type 1=菜品分类，2=套餐分类 */
 @Data
 @TableName("category")
 public class Category {

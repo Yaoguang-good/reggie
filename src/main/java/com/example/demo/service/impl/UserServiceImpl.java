@@ -20,7 +20,6 @@ public class UserServiceImpl extends ServiceImpl<UserDao, User> implements UserS
 
     private static final SecureRandom RANDOM = new SecureRandom();
 
-    /** 验证码有效期 5 分钟 */
     private static final long CODE_EXPIRE_MS = 5 * 60 * 1000L;
 
     @Override

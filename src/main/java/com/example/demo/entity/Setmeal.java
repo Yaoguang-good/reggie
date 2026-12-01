@@ -11,7 +11,6 @@ import lombok.Data;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
-
 @Data
 @TableName("setmeal")
 public class Setmeal {
@@ -20,9 +19,9 @@ public class Setmeal {
     private Long id;
     private Long categoryId;
     private String name;
-    /** 价格以“分”为单位存储 */
+
     private BigDecimal price;
-    /** 0 停用，1 启用 */
+
     private Integer status;
     private String code;
     private String description;
