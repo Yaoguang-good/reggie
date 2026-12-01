@@ -8,7 +8,7 @@ import lombok.Data;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
-/** 订单：status 1待付款 2待派送 3已派送 4已完成 5已取消 */
+
 @Data
 @TableName("orders")
 public class Orders {

@@ -20,13 +20,17 @@ public class UserServiceImpl extends ServiceImpl<UserDao, User> implements UserS
 
     private static final SecureRandom RANDOM = new SecureRandom();
 
+    /** 验证码有效期 5 分钟 */
+    private static final long CODE_EXPIRE_MS = 5 * 60 * 1000L;
+
     @Override
     public String sendMsg(String phone, HttpSession session) {
         if (phone == null || phone.isBlank()) {
             throw new CustomException("手机号不能为空");
         }
         String code = String.valueOf(1000 + RANDOM.nextInt(9000));
-        session.setAttribute(phone, code);
+        session.setAttribute("code:" + phone, code);
+        session.setAttribute("codeTime:" + phone, System.currentTimeMillis());
         // 本项目未接入短信网关，验证码输出到服务端日志便于本地联调
         log.info("短信验证码 phone={}, code={}", phone, code);
         return code;
@@ -38,9 +42,15 @@ public class UserServiceImpl extends ServiceImpl<UserDao, User> implements UserS
         if (phone == null || phone.isBlank()) {
             throw new CustomException("手机号不能为空");
         }
-        Object expected = session.getAttribute(phone);
-        if (expected == null) {
+        Object expected = session.getAttribute("code:" + phone);
+        Object sentAt = session.getAttribute("codeTime:" + phone);
+        if (expected == null || sentAt == null) {
             throw new CustomException("请先获取验证码");
+        }
+        if (System.currentTimeMillis() - ((Long) sentAt) > CODE_EXPIRE_MS) {
+            session.removeAttribute("code:" + phone);
+            session.removeAttribute("codeTime:" + phone);
+            throw new CustomException("验证码已过期，请重新获取");
         }
         if (!expected.toString().equals(code)) {
             throw new CustomException("验证码错误");
@@ -60,7 +70,8 @@ public class UserServiceImpl extends ServiceImpl<UserDao, User> implements UserS
             throw new CustomException("账号已被禁用");
         }
         session.setAttribute("user", user.getId());
-        session.removeAttribute(phone);
+        session.removeAttribute("code:" + phone);
+        session.removeAttribute("codeTime:" + phone);
         return user;
     }
 }

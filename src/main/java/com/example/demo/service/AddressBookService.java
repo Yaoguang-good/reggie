@@ -20,4 +20,7 @@ public interface AddressBookService extends IService<AddressBook> {
     void updateAddress(AddressBook addressBook);
 
     void removeAddress(Long id);
+
+    /** 按 ID 查询地址，仅允许访问当前登录用户自己的地址 */
+    AddressBook getOwnById(Long id);
 }

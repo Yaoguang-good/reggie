@@ -17,6 +17,5 @@ public class User {
     private String sex;
     private String idNumber;
     private String avatar;
-    /** 0 禁用，1 正常 */
     private Integer status;
 }

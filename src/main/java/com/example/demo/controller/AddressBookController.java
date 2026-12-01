@@ -46,11 +46,7 @@ public class AddressBookController {
 
     @GetMapping("/{id}")
     public R<AddressBook> getById(@PathVariable Long id) {
-        AddressBook addressBook = addressBookService.getById(id);
-        if (addressBook == null) {
-            throw new CustomException("没有找到该对象");
-        }
-        return R.ok(addressBook);
+        return R.ok(addressBookService.getOwnById(id));
     }
 
     @PutMapping

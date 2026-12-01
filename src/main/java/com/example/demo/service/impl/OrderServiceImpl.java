@@ -6,11 +6,15 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.example.demo.common.BaseContext;
 import com.example.demo.common.CustomException;
+import com.example.demo.dao.DishDao;
 import com.example.demo.dao.OrderDao;
+import com.example.demo.dao.SetmealDao;
 import com.example.demo.entity.AddressBook;
+import com.example.demo.entity.Dish;
 import com.example.demo.entity.OrderDetail;
 import com.example.demo.entity.Orders;
 import com.example.demo.entity.OrdersDto;
+import com.example.demo.entity.Setmeal;
 import com.example.demo.entity.ShoppingCart;
 import com.example.demo.service.AddressBookService;
 import com.example.demo.service.OrderDetailService;
@@ -32,13 +36,38 @@ public class OrderServiceImpl extends ServiceImpl<OrderDao, Orders> implements O
     private final OrderDetailService orderDetailService;
     private final ShoppingCartService shoppingCartService;
     private final AddressBookService addressBookService;
+    private final DishDao dishDao;
+    private final SetmealDao setmealDao;
 
     public OrderServiceImpl(OrderDetailService orderDetailService,
                             ShoppingCartService shoppingCartService,
-                            AddressBookService addressBookService) {
+                            AddressBookService addressBookService,
+                            DishDao dishDao,
+                            SetmealDao setmealDao) {
         this.orderDetailService = orderDetailService;
         this.shoppingCartService = shoppingCartService;
         this.addressBookService = addressBookService;
+        this.dishDao = dishDao;
+        this.setmealDao = setmealDao;
+    }
+
+    /** 下单金额以数据库现价为准，禁止使用购物车中可能被篡改的价格 */
+    private BigDecimal realPrice(ShoppingCart cartItem) {
+        if (cartItem.getDishId() != null) {
+            Dish dish = dishDao.selectById(cartItem.getDishId());
+            if (dish == null || dish.getPrice() == null) {
+                throw new CustomException("购物车中的菜品已失效，请重新添加");
+            }
+            return dish.getPrice();
+        }
+        if (cartItem.getSetmealId() != null) {
+            Setmeal setmeal = setmealDao.selectById(cartItem.getSetmealId());
+            if (setmeal == null || setmeal.getPrice() == null) {
+                throw new CustomException("购物车中的套餐已失效，请重新添加");
+            }
+            return setmeal.getPrice();
+        }
+        throw new CustomException("购物车中的商品数据异常");
     }
 
     private Long currentUserId() {
@@ -59,7 +88,7 @@ public class OrderServiceImpl extends ServiceImpl<OrderDao, Orders> implements O
         }
 
         AddressBook addressBook = orders.getAddressBookId() == null ? null
-                : addressBookService.getById(orders.getAddressBookId());
+                : addressBookService.getOwnById(orders.getAddressBookId());
         if (addressBook == null) {
             throw new CustomException("没有找到收货地址");
         }
@@ -83,7 +112,7 @@ public class OrderServiceImpl extends ServiceImpl<OrderDao, Orders> implements O
         BigDecimal amount = BigDecimal.ZERO;
         List<OrderDetail> details = new ArrayList<>();
         for (ShoppingCart cartItem : cartItems) {
-            BigDecimal itemAmount = cartItem.getAmount() == null ? BigDecimal.ZERO : cartItem.getAmount();
+            BigDecimal itemAmount = realPrice(cartItem);
             int number = cartItem.getNumber() == null ? 1 : cartItem.getNumber();
             amount = amount.add(itemAmount.multiply(BigDecimal.valueOf(number)));
 
@@ -160,6 +189,13 @@ public class OrderServiceImpl extends ServiceImpl<OrderDao, Orders> implements O
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void again(Long orderId) {
+        if (orderId == null) {
+            throw new CustomException("找不到该订单");
+        }
+        Orders order = getById(orderId);
+        if (order == null || !currentUserId().equals(order.getUserId())) {
+            throw new CustomException("找不到该订单");
+        }
         List<OrderDetail> orderDetails = details(orderId);
         if (orderDetails.isEmpty()) {
             throw new CustomException("找不到该订单");

@@ -11,7 +11,7 @@ import lombok.Data;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
-/** 特惠套餐 */
+
 @Data
 @TableName("setmeal")
 public class Setmeal {

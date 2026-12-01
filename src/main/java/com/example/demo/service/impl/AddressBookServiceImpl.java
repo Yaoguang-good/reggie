@@ -116,10 +116,19 @@ public class AddressBookServiceImpl extends ServiceImpl<AddressBookDao, AddressB
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void removeAddress(Long id) {
-        AddressBook exist = getById(id);
-        if (exist != null && !currentUserId().equals(exist.getUserId())) {
+        AddressBook exist = getOwnById(id);
+        removeById(exist.getId());
+    }
+
+    @Override
+    public AddressBook getOwnById(Long id) {
+        if (id == null) {
             throw new CustomException("没有找到该对象");
         }
-        removeById(id);
+        AddressBook exist = getById(id);
+        if (exist == null || !currentUserId().equals(exist.getUserId())) {
+            throw new CustomException("没有找到该对象");
+        }
+        return exist;
     }
 }

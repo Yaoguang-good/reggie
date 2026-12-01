@@ -5,16 +5,42 @@ import com.baomidou.mybatisplus.core.toolkit.IdWorker;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.example.demo.common.BaseContext;
 import com.example.demo.common.CustomException;
+import com.example.demo.dao.DishDao;
+import com.example.demo.dao.SetmealDao;
 import com.example.demo.dao.ShoppingCartDao;
+import com.example.demo.entity.Dish;
+import com.example.demo.entity.Setmeal;
 import com.example.demo.entity.ShoppingCart;
 import com.example.demo.service.ShoppingCartService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 @Service
 public class ShoppingCartServiceImpl extends ServiceImpl<ShoppingCartDao, ShoppingCart> implements ShoppingCartService {
+
+    private final DishDao dishDao;
+    private final SetmealDao setmealDao;
+
+    public ShoppingCartServiceImpl(DishDao dishDao, SetmealDao setmealDao) {
+        this.dishDao = dishDao;
+        this.setmealDao = setmealDao;
+    }
+
+    /** 价格以数据库为准，避免前端传入任意金额 */
+    private BigDecimal realPrice(ShoppingCart item) {
+        if (item.getDishId() != null) {
+            Dish dish = dishDao.selectById(item.getDishId());
+            return dish == null ? null : dish.getPrice();
+        }
+        if (item.getSetmealId() != null) {
+            Setmeal setmeal = setmealDao.selectById(item.getSetmealId());
+            return setmeal == null ? null : setmeal.getPrice();
+        }
+        return null;
+    }
 
     private Long currentUserId() {
         Long id = BaseContext.getCurrentId();
@@ -49,6 +75,10 @@ public class ShoppingCartServiceImpl extends ServiceImpl<ShoppingCartDao, Shoppi
     @Transactional(rollbackFor = Exception.class)
     public ShoppingCart add(ShoppingCart shoppingCart) {
         shoppingCart.setUserId(currentUserId());
+        BigDecimal price = realPrice(shoppingCart);
+        if (price != null) {
+            shoppingCart.setAmount(price);
+        }
         ShoppingCart exist = getOne(itemQuery(shoppingCart), false);
         if (exist != null) {
             exist.setNumber((exist.getNumber() == null ? 0 : exist.getNumber()) + 1);
