@@ -6,6 +6,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.example.demo.common.BaseContext;
 import com.example.demo.common.CustomException;
+import com.example.demo.common.PriceUtils;
 import com.example.demo.dao.DishDao;
 import com.example.demo.dao.OrderDao;
 import com.example.demo.dao.SetmealDao;
@@ -51,21 +52,21 @@ public class OrderServiceImpl extends ServiceImpl<OrderDao, Orders> implements O
         this.setmealDao = setmealDao;
     }
 
-    /** 下单金额以数据库现价为准，禁止使用购物车中可能被篡改的价格 */
+    /** 下单金额以数据库现价为准，禁止使用购物车中可能被篡改的价格；库价单位为分，订单金额单位为元 */
     private BigDecimal realPrice(ShoppingCart cartItem) {
         if (cartItem.getDishId() != null) {
             Dish dish = dishDao.selectById(cartItem.getDishId());
             if (dish == null || dish.getPrice() == null) {
                 throw new CustomException("购物车中的菜品已失效，请重新添加");
             }
-            return dish.getPrice();
+            return PriceUtils.toYuan(dish.getPrice());
         }
         if (cartItem.getSetmealId() != null) {
             Setmeal setmeal = setmealDao.selectById(cartItem.getSetmealId());
             if (setmeal == null || setmeal.getPrice() == null) {
                 throw new CustomException("购物车中的套餐已失效，请重新添加");
             }
-            return setmeal.getPrice();
+            return PriceUtils.toYuan(setmeal.getPrice());
         }
         throw new CustomException("购物车中的商品数据异常");
     }

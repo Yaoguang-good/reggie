@@ -5,6 +5,7 @@ import com.baomidou.mybatisplus.core.toolkit.IdWorker;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.example.demo.common.BaseContext;
 import com.example.demo.common.CustomException;
+import com.example.demo.common.PriceUtils;
 import com.example.demo.dao.DishDao;
 import com.example.demo.dao.SetmealDao;
 import com.example.demo.dao.ShoppingCartDao;
@@ -29,15 +30,15 @@ public class ShoppingCartServiceImpl extends ServiceImpl<ShoppingCartDao, Shoppi
         this.setmealDao = setmealDao;
     }
 
-    /** 价格以数据库为准，避免前端传入任意金额 */
+    /** 价格以数据库为准，避免前端传入任意金额；库价单位为分，购物车金额单位为元 */
     private BigDecimal realPrice(ShoppingCart item) {
         if (item.getDishId() != null) {
             Dish dish = dishDao.selectById(item.getDishId());
-            return dish == null ? null : dish.getPrice();
+            return dish == null ? null : PriceUtils.toYuan(dish.getPrice());
         }
         if (item.getSetmealId() != null) {
             Setmeal setmeal = setmealDao.selectById(item.getSetmealId());
-            return setmeal == null ? null : setmeal.getPrice();
+            return setmeal == null ? null : PriceUtils.toYuan(setmeal.getPrice());
         }
         return null;
     }
@@ -82,6 +83,9 @@ public class ShoppingCartServiceImpl extends ServiceImpl<ShoppingCartDao, Shoppi
         ShoppingCart exist = getOne(itemQuery(shoppingCart), false);
         if (exist != null) {
             exist.setNumber((exist.getNumber() == null ? 0 : exist.getNumber()) + 1);
+            if (price != null) {
+                exist.setAmount(price);
+            }
             updateById(exist);
             return exist;
         }
@@ -113,11 +117,21 @@ public class ShoppingCartServiceImpl extends ServiceImpl<ShoppingCartDao, Shoppi
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public List<ShoppingCart> listCurrent() {
         LambdaQueryWrapper<ShoppingCart> wrapper = new LambdaQueryWrapper<>();
         wrapper.eq(ShoppingCart::getUserId, currentUserId())
                 .orderByAsc(ShoppingCart::getCreateTime);
-        return list(wrapper);
+        List<ShoppingCart> items = list(wrapper);
+        for (ShoppingCart item : items) {
+            BigDecimal price = realPrice(item);
+            // 修正历史遗留的错误金额，保证展示与下单都以数据库现价为准
+            if (price != null && (item.getAmount() == null || item.getAmount().compareTo(price) != 0)) {
+                item.setAmount(price);
+                updateById(item);
+            }
+        }
+        return items;
     }
 
     @Override
