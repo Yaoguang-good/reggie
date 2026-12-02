@@ -335,18 +335,8 @@
               }
               const res = await dishListApi({categoryId:this.categoryId,status:1})
               if(res.code === 1){
-                let dishList = res.data
-                const cartData  = this.cartData
-                if(dishList.length > 0 && cartData.length > 0){
-                  dishList.forEach(dish=>{
-                    cartData.forEach(cart=>{
-                      if(dish.id === cart.dishId){
-                        dish.number = cart.number
-                      }
-                    })
-                  })
-                }
-                this.dishList = dishList
+                this.dishList = res.data
+                this.syncDishNumbers()
               }else{
                 this.$notify({ type:'warning', message:res.msg});
               }
@@ -358,33 +348,46 @@
               }
               const res = await setmealListApi({categoryId:this.categoryId,status:1})
               if(res.code === 1){
-                  let dishList = res.data
-                  const cartData  = this.cartData
-                  if(dishList.length > 0 && cartData.length > 0){
-                    dishList.forEach(dish=>{
-                      cartData.forEach(cart=>{
-                        if(dish.id === cart.setmealId){
-                          dish.number = cart.number
-                        }
-                      })
-                    })
-                  }
-                  this.dishList = dishList
+                  this.dishList = res.data
+                  this.syncDishNumbers()
               }else{
                 this.$notify({ type:'warning', message:res.msg});
               }
+            },
+            //按购物车实际数据重算列表数量：同一菜品的不同规格合并计数
+            syncDishNumbers(){
+              this.dishList.forEach(dish=>{
+                let num = 0
+                this.cartData.forEach(cart=>{
+                  if(cart.dishId === dish.id || cart.setmealId === dish.id){
+                    num += Number(cart.number || 0)
+                  }
+                })
+                dish.number = num === 0 ? undefined : num
+              })
             },
             //获取购物车数据
             async getCartData(){
               const res = await cartListApi({})
               if(res.code === 1){
                 this.cartData = res.data
+                this.syncDishNumbers()
+                if(this.setMealDialog.show && this.setMealDialog.item.id){
+                  this.setMealDialog.item.number = this.dishList.find(
+                    d=>d.id === this.setMealDialog.item.id
+                  )?.number
+                }
               }else{
                 this.$notify({ type:'warning', message:res.msg});
               }
             },
             //菜单中往购物车中添加商品
             async addCart(item){
+              //有规格的菜品点+号时先弹规格界面，选好规格后再由规格弹窗完成加购
+              if(Array.isArray(item.flavors) && item.flavors.length > 0){
+                this.chooseFlavorClick(item)
+                return
+              }
               let params = {
                 amount:item.price/100,//金额
                 dishFlavor:item.dishFlavor,//口味  如果没有传undefined
@@ -393,21 +396,13 @@
                 name:item.name,
                 image:item.image
               }
-              if(Array.isArray(item.flavors)){//表示是菜品
+              if(Array.isArray(item.flavors)){//表示是菜品（规格弹窗加购，flavors为空数组）
                 params.dishId = item.id
               }else{//表示套餐 套餐没有口味
                 params.setmealId = item.id
               }
               const res = await addCartApi(params)
               if(res.code === 1){
-                this.dishList.forEach(dish=>{
-                  if(dish.id === item.id){
-                    dish.number = res.data.number
-                  }
-                })
-                if(this.setMealDialog.show){
-                  item.number = res.data.number
-                }
                 this.getCartData()
               }else{
                 this.$notify({ type:'warning', message:res.msg});
@@ -416,25 +411,18 @@
 
             //菜单中减少选中的商品
             async subtractCart(item){
-                let params = {
-                  dishId:item.id,
-                }
-                if(!Array.isArray(item.flavors)){
-                  params = {
-                    setmealId:item.id,
-                  }
+                let params
+                if(Array.isArray(item.flavors)){
+                  //菜品：带上购物车中该菜品的实际规格，精确减少一条
+                  const cart = this.cartData.find(c => c.dishId === item.id)
+                  params = { dishId:item.id, dishFlavor: cart ? cart.dishFlavor : undefined }
+                }else{
+                  //套餐没有规格
+                  params = { setmealId:item.id }
                 }
                 const res = await updateCartApi(params)
                 if(res.code === 1){
-                this.dishList.forEach(dish=>{
-                  if(dish.id === item.id){
-                    dish.number = (res.data.number === 0 ? undefined : res.data.number)
-                  }
-                })
-                if(this.setMealDialog.show){
-                  item.number = (res.data.number === 0 ? undefined : res.data.number)
-                }
-                this.getCartData()
+                  this.getCartData()
                 }else{
                   this.$notify({ type:'warning', message:res.msg});
                 }
@@ -458,12 +446,6 @@
               }
               const res = await addCartApi(params)
               if(res.code === 1){
-                this.dishList.forEach(dish=>{
-                  if(dish.id === (item.dishId || item.setmealId)){
-                    dish.number = res.data.number
-                  }
-                })
-                console.log(this.dishList)
                 this.getCartData()
               }else{
                 this.$notify({ type:'warning', message:res.msg});
@@ -474,14 +456,10 @@
               let params = {
                   dishId:item.dishId,
                   setmealId:item.setmealId,
+                  dishFlavor:item.dishFlavor,
                 }
                 const res = await updateCartApi(params)
                 if(res.code === 1){
-                this.dishList.forEach(dish=>{
-                  if(dish.id === (item.dishId || item.setmealId)){
-                    dish.number = (res.data.number === 0 ? undefined : res.data.number)
-                  }
-                })
                 this.getCartData()
                 }else{
                   this.$notify({ type:'warning', message:res.msg});
@@ -512,16 +490,10 @@
             },
             //点击选择规格
             chooseFlavorClick(item){
-              this.dialogFlavor = {
-                name:'',
-                flavors:[],
-                dishId:undefined,
-                price:undefined,
-                show:false
-              }
+              //拷贝规格数据，避免选中状态污染菜品列表原始数据
               this.dialogFlavor={
                 name:item.name,
-                flavors:item.flavors,
+                flavors:item.flavors.map(f=>({...f,dishFlavor:undefined})),
                 dishId:item.id,
                 price:item.price,
                 show:true,
@@ -530,9 +502,6 @@
             },
             flavorClick(flavor,item){
               flavor.dishFlavor = item
-              //强制刷新dialog的dom
-              this.dialogFlavor.show = false
-              this.dialogFlavor.show = true
             },
             //选择规格加入购物车
             dialogFlavorAddCart(){
@@ -548,6 +517,8 @@
                 }
               })
               if(flag){
+                //先关弹窗再异步加购，避免等待接口期间界面卡在规格弹窗
+                this.dialogFlavor.show = false
                 this.addCart({
                   price:dialogFlavor.price,
                   dishFlavor:dishFlavor.join(","),
@@ -556,7 +527,6 @@
                   image:dialogFlavor.image,
                   name:dialogFlavor.name
                 })
-                this.dialogFlavor.show = false
               }
               
             },
